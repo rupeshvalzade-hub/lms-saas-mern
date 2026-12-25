@@ -1,0 +1,168 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import DashboardLayout from '../layouts/DashboardLayout';
+import api from '../services/api';
+import { useAuth } from '../context/AuthContext';
+
+export default function Courses() {
+  const { user } = useAuth();
+  const [courses, setCourses] = useState([]);
+  const [enrolledIds, setEnrolledIds] = useState(new Set());
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [status, setStatus] = useState('PUBLISHED');
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+
+  const canCreate = ['admin', 'super_admin', 'instructor'].includes(user?.role);
+
+  const loadCourses = async () => {
+    try {
+      const res = await api.get('/courses');
+      setCourses(res.data?.data || []);
+
+      if (user?.role === 'student') {
+        const myRes = await api.get('/enrollments/my');
+        const ids = new Set(
+          (myRes.data?.data || []).map((e) => e.courseId?._id || e.courseId)
+        );
+        setEnrolledIds(ids);
+      }
+    } catch (err) {
+      setError(err.response?.data?.error?.message || 'Failed to load courses');
+    }
+  };
+
+  useEffect(() => {
+    if (user) loadCourses();
+  }, [user]);
+
+  const handleCreate = async (e) => {
+    e.preventDefault();
+    setError('');
+    setMessage('');
+    try {
+      await api.post('/courses', {
+        title,
+        description,
+        status,
+        lessons: [
+          { id: 'l1', title: 'Introduction & Setup' },
+          { id: 'l2', title: 'Core Architecture' },
+        ],
+      });
+      setTitle('');
+      setDescription('');
+      setMessage('Course created');
+      loadCourses();
+    } catch (err) {
+      setError(err.response?.data?.error?.message || 'Could not create course');
+    }
+  };
+
+  const handleEnroll = async (courseId) => {
+    setError('');
+    setMessage('');
+    try {
+      await api.post(`/enrollments/enroll/${courseId}`);
+      setEnrolledIds((prev) => new Set(prev).add(courseId));
+      setMessage('Enrolled successfully');
+    } catch (err) {
+      setError(err.response?.data?.error?.message || 'Enrollment failed');
+    }
+  };
+
+  return (
+    <DashboardLayout title={user?.role === 'student' ? 'My Courses' : 'Courses'}>
+      <div className="space-y-6">
+        {message && (
+          <p className="rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-300">
+            {message}
+          </p>
+        )}
+        {error && (
+          <p className="rounded-lg bg-rose-500/10 p-3 text-sm text-rose-300">
+            {error}
+          </p>
+        )}
+
+        {canCreate && (
+          <form
+            onSubmit={handleCreate}
+            className="grid gap-3 rounded-2xl border border-slate-800 bg-slate-900 p-5 md:grid-cols-4"
+          >
+            <input
+              required
+              placeholder="Course title"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white"
+            />
+            <input
+              required
+              placeholder="Short description"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white"
+            />
+            <select
+              value={status}
+              onChange={(e) => setStatus(e.target.value)}
+              className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white"
+            >
+              <option value="PUBLISHED">PUBLISHED</option>
+              <option value="DRAFT">DRAFT</option>
+            </select>
+            <button className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500">
+              + Create Course
+            </button>
+          </form>
+        )}
+
+        <div className="grid gap-4 md:grid-cols-3">
+          {courses.map((course) => {
+            const isEnrolled = enrolledIds.has(course._id);
+            return (
+              <div
+                key={course._id}
+                className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-900 p-5"
+              >
+                <div>
+                  <span className="rounded bg-slate-800 px-2 py-0.5 text-xs text-slate-300">
+                    {course.status}
+                  </span>
+                  <h3 className="mt-2 text-lg font-semibold text-white">
+                    {course.title}
+                  </h3>
+                  <p className="mt-1 text-sm text-slate-400">{course.description}</p>
+                </div>
+
+                <div className="mt-5 flex items-center gap-2">
+                  <Link
+                    to={`/courses/${course._id}`}
+                    className="rounded-lg border border-slate-700 px-3 py-1.5 text-sm text-slate-200 hover:bg-slate-800"
+                  >
+                    Open
+                  </Link>
+                  {user?.role === 'student' && (
+                    <button
+                      onClick={() => handleEnroll(course._id)}
+                      disabled={isEnrolled}
+                      className={`rounded-lg px-3 py-1.5 text-sm font-medium ${
+                        isEnrolled
+                          ? 'bg-emerald-600/20 text-emerald-300'
+                          : 'bg-indigo-600 text-white hover:bg-indigo-500'
+                      }`}
+                    >
+                      {isEnrolled ? 'Enrolled' : 'Enroll'}
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </DashboardLayout>
+  );
+}
