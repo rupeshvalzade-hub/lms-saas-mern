@@ -1,101 +1,112 @@
-import { Link, useLocation } from 'react-router-dom';
-import {
-  LayoutDashboard,
-  BookOpen,
-  Users,
-  Award,
-  BarChart3,
-  LogOut,
-} from 'lucide-react';
+import { useState } from 'react';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
-const navMap = {
-  super_admin: [
-    { name: 'Dashboard', path: '/admin/dashboard', icon: LayoutDashboard },
-    { name: 'Courses', path: '/courses', icon: BookOpen },
-    { name: 'Users', path: '/admin/users', icon: Users },
-    { name: 'Analytics', path: '/admin/analytics', icon: BarChart3 },
-  ],
-  admin: [
-    { name: 'Dashboard', path: '/admin/dashboard', icon: LayoutDashboard },
-    { name: 'Courses', path: '/courses', icon: BookOpen },
-    { name: 'Users', path: '/admin/users', icon: Users },
-    { name: 'Analytics', path: '/admin/analytics', icon: BarChart3 },
-  ],
-  instructor: [
-    { name: 'Dashboard', path: '/instructor/dashboard', icon: LayoutDashboard },
-    { name: 'Courses', path: '/courses', icon: BookOpen },
-  ],
-  student: [
-    { name: 'Dashboard', path: '/student/dashboard', icon: LayoutDashboard },
-    { name: 'My Courses', path: '/courses', icon: BookOpen },
-    { name: 'Certificates', path: '/certificates', icon: Award },
-  ],
-};
+const navItems = [
+  { label: 'Dashboard', to: '/admin/dashboard' },
+  { label: 'Courses', to: '/admin/courses' },
+  { label: 'Users', to: '/admin/users' },
+  { label: 'Analytics', to: '/admin/analytics' },
+];
 
-function isNavActive(pathname, targetPath) {
-  if (targetPath === '/courses') {
-    return pathname === '/courses' || pathname.startsWith('/courses/');
-  }
-  return pathname === targetPath;
-}
-
-export default function DashboardLayout({ title, children }) {
+export default function DashboardLayout({ children }) {
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const { user, logout } = useAuth();
-  const location = useLocation();
-  const links = navMap[user?.role] || navMap.student;
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await logout?.();
+    navigate('/login');
+  };
 
   return (
-    <div className="flex min-h-screen bg-slate-950 text-slate-100">
-      <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col border-r border-slate-800 bg-slate-900">
-        <div className="border-b border-slate-800 px-6 py-5">
-          <h1 className="text-xl font-bold text-indigo-400">LMS SaaS</h1>
-          <p className="text-xs capitalize text-slate-400">{user?.role} workspace</p>
+    <div className="min-h-dvh w-full overflow-x-hidden bg-slate-950 text-slate-100 md:flex">
+      {/* Mobile Backdrop */}
+      {sidebarOpen && (
+        <button
+          type="button"
+          aria-label="Close sidebar"
+          onClick={() => setSidebarOpen(false)}
+          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs md:hidden"
+        />
+      )}
+
+      {/* Sidebar: hidden on mobile unless toggled, fixed/docked on md+ */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col justify-between border-r border-slate-800 bg-slate-950 p-4 transition-transform duration-200 md:static md:translate-x-0 ${
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+        <div>
+          <div className="mb-6 flex items-center justify-between px-2">
+            <div>
+              <p className="text-lg font-bold text-indigo-400">LMS SaaS</p>
+              <p className="text-xs text-slate-400">Admin Workspace</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(false)}
+              className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white md:hidden"
+              aria-label="Close menu"
+            >
+              ✕
+            </button>
+          </div>
+
+          <nav className="space-y-1">
+            {navItems.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                onClick={() => setSidebarOpen(false)}
+                className={({ isActive }) =>
+                  `block rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
+                    isActive
+                      ? 'bg-indigo-600 text-white'
+                      : 'text-slate-300 hover:bg-slate-900 hover:text-white'
+                  }`
+                }
+              >
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
         </div>
 
-        <nav className="flex-1 space-y-1 overflow-y-auto p-4">
-          {links.map(({ name, path, icon: Icon }) => {
-            const active = isNavActive(location.pathname, path);
-            return (
-              <Link
-                key={`${name}-${path}`}
-                to={path}
-                className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${
-                  active
-                    ? 'bg-indigo-600 font-medium text-white'
-                    : 'text-slate-300 hover:bg-slate-800'
-                }`}
-              >
-                <Icon className="h-4 w-4" />
-                {name}
-              </Link>
-            );
-          })}
-        </nav>
-
-        <div className="border-t border-slate-800 p-4">
-          <p className="text-sm font-medium text-white">
-            {user?.firstName} {user?.lastName}
+        <div className="border-t border-slate-800 pt-4">
+          <p className="truncate text-sm font-semibold text-white">
+            {user?.name || `${user?.firstName ?? ''} ${user?.lastName ?? ''}`.trim() || 'User'}
           </p>
-          <p className="mb-3 truncate text-xs text-slate-400">{user?.email}</p>
+          <p className="truncate text-xs text-slate-400">{user?.email || ''}</p>
           <button
-            onClick={logout}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-slate-800 py-2 text-sm text-rose-400 hover:bg-slate-700"
+            type="button"
+            onClick={handleLogout}
+            className="mt-3 w-full rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800"
           >
-            <LogOut className="h-4 w-4" /> Logout
+            Logout
           </button>
         </div>
       </aside>
 
-      <main className="min-w-0 flex-1 p-8">
-        <header className="mb-8 flex items-center justify-between">
-          <h2 className="text-2xl font-bold text-white">{title}</h2>
-          <span className="rounded-full bg-indigo-500/10 px-3 py-1 text-xs text-indigo-400">
-            Tenant: {user?.tenantId}
-          </span>
+      {/* Main Content */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Mobile Top Bar */}
+        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-800 bg-slate-950/95 px-4 py-3 backdrop-blur md:hidden">
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(true)}
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-sm font-medium text-white"
+          >
+            <span>☰</span>
+            <span>Menu</span>
+          </button>
+          <span className="text-sm font-semibold text-indigo-400">LMS SaaS</span>
         </header>
-        {children}
-      </main>
+
+        <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8">
+          <div className="mx-auto w-full max-w-7xl">{children ?? <Outlet />}</div>
+        </main>
+      </div>
     </div>
   );
 }
