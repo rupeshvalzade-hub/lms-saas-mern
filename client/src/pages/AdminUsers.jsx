@@ -53,26 +53,72 @@ export default function AdminUsers() {
           <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-300">
             Unable to load users.
           </div>
+        ) : users.length === 0 ? (
+          <div className="rounded-xl border border-slate-800 bg-slate-900 p-6 text-center text-sm text-slate-500">
+            No users found.
+          </div>
         ) : (
-          <div className="min-w-0 rounded-xl border border-slate-800 bg-slate-900 p-3 sm:p-5">
-            <div className="w-full overflow-x-auto">
-              <table className="w-full min-w-[540px] border-collapse text-left text-sm text-slate-300">
-                <thead className="border-b border-slate-800 text-xs uppercase text-slate-400">
-                  <tr>
-                    <th className="py-2.5 pr-4 whitespace-nowrap">Name</th>
-                    <th className="px-3 py-2.5 whitespace-nowrap">Email</th>
-                    <th className="py-2.5 pl-3 whitespace-nowrap">Role</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800">
-                  {users.length === 0 ? (
+          <>
+            {/* Mobile View (< 640px): Name + Email + Role cleanly stacked inside one card per user */}
+            <div className="space-y-3 sm:hidden">
+              {users.map((u) => {
+                const fullName =
+                  u.name ||
+                  `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim() ||
+                  'User';
+                const currentRole = ROLES.includes(u.role) ? u.role : 'student';
+
+                return (
+                  <div
+                    key={u._id || u.id}
+                    className="rounded-xl border border-slate-800 bg-slate-900 p-3.5"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-white">
+                          {fullName}
+                        </p>
+                        <p className="truncate text-xs text-slate-400">
+                          {u.email}
+                        </p>
+                      </div>
+                      <select
+                        aria-label={`Role for ${fullName}`}
+                        value={currentRole}
+                        disabled={roleMutation.isPending}
+                        onChange={(e) =>
+                          roleMutation.mutate({
+                            userId: u._id || u.id,
+                            role: e.target.value,
+                          })
+                        }
+                        className="w-28 shrink-0 rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs font-medium text-white focus:border-indigo-500 focus:outline-none"
+                      >
+                        {ROLES.map((r) => (
+                          <option key={r} value={r}>
+                            {r}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop / Tablet View (>= 640px): Single 3-column table */}
+            <div className="hidden min-w-0 rounded-xl border border-slate-800 bg-slate-900 p-4 sm:block sm:p-5">
+              <div className="w-full overflow-x-auto">
+                <table className="w-full border-collapse text-left text-sm text-slate-300">
+                  <thead className="border-b border-slate-800 text-xs uppercase text-slate-400">
                     <tr>
-                      <td colSpan={3} className="py-6 text-center text-slate-500">
-                        No users found.
-                      </td>
+                      <th className="py-2.5 pr-4 whitespace-nowrap">Name</th>
+                      <th className="px-3 py-2.5 whitespace-nowrap">Email</th>
+                      <th className="py-2.5 pl-3 whitespace-nowrap">Role</th>
                     </tr>
-                  ) : (
-                    users.map((u) => {
+                  </thead>
+                  <tbody className="divide-y divide-slate-800">
+                    {users.map((u) => {
                       const fullName =
                         u.name ||
                         `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim() ||
@@ -81,10 +127,10 @@ export default function AdminUsers() {
 
                       return (
                         <tr key={u._id || u.id} className="hover:bg-slate-800/40">
-                          <td className="py-3 pr-4 font-medium text-white break-words">
+                          <td className="py-3 pr-4 font-medium text-white whitespace-nowrap">
                             {fullName}
                           </td>
-                          <td className="px-3 py-3 text-slate-300 break-all sm:break-normal">
+                          <td className="px-3 py-3 text-slate-300 whitespace-nowrap">
                             {u.email}
                           </td>
                           <td className="py-3 pl-3">
@@ -108,12 +154,12 @@ export default function AdminUsers() {
                           </td>
                         </tr>
                       );
-                    })
-                  )}
-                </tbody>
-              </table>
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </div>
-          </div>
+          </>
         )}
       </div>
     </DashboardLayout>
