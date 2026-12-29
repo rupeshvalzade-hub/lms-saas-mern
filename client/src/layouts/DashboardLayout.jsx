@@ -4,12 +4,12 @@ import { useAuth } from '../context/AuthContext';
 
 const navItems = [
   { label: 'Dashboard', to: '/admin/dashboard' },
-  { label: 'Courses', to: '/admin/courses' },
+  { label: 'Courses', to: '/courses' },
   { label: 'Users', to: '/admin/users' },
   { label: 'Analytics', to: '/admin/analytics' },
 ];
 
-export default function DashboardLayout({ children }) {
+export default function DashboardLayout({ children, title }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -104,7 +104,14 @@ export default function DashboardLayout({ children }) {
         </header>
 
         <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8">
-          <div className="mx-auto w-full max-w-7xl">{children ?? <Outlet />}</div>
+          <div className="mx-auto w-full max-w-7xl">
+            {title && (
+              <h1 className="mb-6 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                {title}
+              </h1>
+            )}
+            {children ?? <Outlet />}
+          </div>
         </main>
       </div>
     </div>
