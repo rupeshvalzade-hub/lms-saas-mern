@@ -2,17 +2,47 @@ import { useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
-const navItems = [
-  { label: 'Dashboard', to: '/admin/dashboard' },
-  { label: 'Courses', to: '/courses' },
-  { label: 'Users', to: '/admin/users' },
-  { label: 'Analytics', to: '/admin/analytics' },
-];
+const navByRole = {
+  super_admin: [
+    { label: 'Dashboard', to: '/admin/dashboard' },
+    { label: 'Courses', to: '/courses' },
+    { label: 'Users', to: '/admin/users' },
+    { label: 'Analytics', to: '/admin/analytics' },
+    { label: 'Audit Logs', to: '/admin/audit-logs' },
+  ],
+  admin: [
+    { label: 'Dashboard', to: '/admin/dashboard' },
+    { label: 'Courses', to: '/courses' },
+    { label: 'Users', to: '/admin/users' },
+    { label: 'Analytics', to: '/admin/analytics' },
+    { label: 'Audit Logs', to: '/admin/audit-logs' },
+  ],
+  instructor: [
+    { label: 'Dashboard', to: '/instructor/dashboard' },
+    { label: 'Courses', to: '/courses' },
+  ],
+  student: [
+    { label: 'Dashboard', to: '/student/dashboard' },
+    { label: 'Courses', to: '/courses' },
+    { label: 'Certificates', to: '/certificates' },
+  ],
+};
+
+const workspaceLabelByRole = {
+  super_admin: 'Admin Workspace',
+  admin: 'Admin Workspace',
+  instructor: 'Instructor Workspace',
+  student: 'Student Workspace',
+};
 
 export default function DashboardLayout({ children, title }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+
+  const role = user?.role || 'student';
+  const navItems = navByRole[role] || navByRole.student;
+  const workspaceLabel = workspaceLabelByRole[role] || 'Workspace';
 
   const handleLogout = async () => {
     await logout?.();
@@ -31,7 +61,7 @@ export default function DashboardLayout({ children, title }) {
         />
       )}
 
-      {/* Sidebar: hidden on mobile unless toggled, fixed/docked on md+ */}
+      {/* Sidebar */}
       <aside
         className={`fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col justify-between border-r border-slate-800 bg-slate-950 p-4 transition-transform duration-200 md:static md:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
@@ -41,7 +71,7 @@ export default function DashboardLayout({ children, title }) {
           <div className="mb-6 flex items-center justify-between px-2">
             <div>
               <p className="text-lg font-bold text-indigo-400">LMS SaaS</p>
-              <p className="text-xs text-slate-400">Admin Workspace</p>
+              <p className="text-xs text-slate-400">{workspaceLabel}</p>
             </div>
             <button
               type="button"
