@@ -1,91 +1,110 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import DashboardLayout from '../layouts/DashboardLayout';
 import api from '../services/api';
 
-const ROLES = ['student', 'instructor', 'admin'];
+const ROLES = ['student', 'instructor', 'admin', 'super_admin'];
 
 export default function AdminUsers() {
-  const [users, setUsers] = useState([]);
-  const [statusMsg, setStatusMsg] = useState('');
-  const [error, setError] = useState('');
+  const queryClient = useQueryClient();
+  const [feedback, setFeedback] = useState('');
 
-  const loadUsers = async () => {
-    setError('');
-    try {
-      const res = await api.get('/users');
-      setUsers(res.data?.data || []);
-    } catch (err) {
-      const status = err.response?.status;
-      setError(
-        err.response?.data?.error?.message ||
-          err.response?.data?.message ||
-          `Failed to load users${status ? ` (${status})` : ''}`
-      );
-    }
-  };
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ['admin-users'],
+    queryFn: async () => (await api.get('/users')).data.data,
+  });
 
-  useEffect(() => {
-    loadUsers();
-  }, []);
+  const roleMutation = useMutation({
+    mutationFn: async ({ userId, role }) =>
+      (await api.patch(`/users/${userId}/role`, { role })).data,
+    onSuccess: () => {
+      setFeedback('Role updated');
+      queryClient.invalidateQueries({ queryKey: ['admin-users'] });
+      setTimeout(() => setFeedback(''), 2500);
+    },
+    onError: (err) => {
+      setFeedback(err?.response?.data?.message || 'Failed to update role');
+    },
+  });
 
-  const updateRole = async (userId, role) => {
-    setStatusMsg('');
-    setError('');
-    try {
-      await api.patch(`/users/${userId}/role`, { role });
-      setStatusMsg('Role updated');
-      loadUsers();
-    } catch (err) {
-      setError(err.response?.data?.error?.message || 'Role update failed');
-    }
-  };
+  const users = Array.isArray(data) ? data : data?.users || [];
 
   return (
     <DashboardLayout title="Users Management">
-      {statusMsg && (
-        <p className="mb-4 rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-300">
-          {statusMsg}
-        </p>
-      )}
-      {error && (
-        <p className="mb-4 rounded-lg bg-rose-500/10 p-3 text-sm text-rose-300">
-          {error}
-        </p>
-      )}
+      <div className="min-w-0 space-y-4">
+        {feedback && (
+          <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
+            {feedback}
+          </div>
+        )}
 
-      <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-slate-800 bg-slate-950 text-slate-400">
-            <tr>
-              <th className="px-4 py-3">Name</th>
-              <th className="px-4 py-3">Email</th>
-              <th className="px-4 py-3">Role</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-800">
-            {users.map((u) => (
-              <tr key={u._id}>
-                <td className="px-4 py-3 font-medium text-white">
-                  {u.firstName} {u.lastName}
-                </td>
-                <td className="px-4 py-3 text-slate-300">{u.email}</td>
-                <td className="px-4 py-3">
-                  <select
-                    value={u.role}
-                    onChange={(e) => updateRole(u._id, e.target.value)}
-                    className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-white"
-                  >
-                    {ROLES.map((r) => (
-                      <option key={r} value={r}>
-                        {r}
-                      </option>
-                    ))}
-                  </select>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        {isLoading ? (
+          <div className="h-48 animate-pulse rounded-xl border border-slate-800 bg-slate-900" />
+        ) : isError ? (
+          <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-300">
+            Unable to load users.
+          </div>
+        ) : (
+          <div className="min-w-0 rounded-xl border border-slate-800 bg-slate-900 p-3 sm:p-5">
+            <div className="w-full overflow-x-auto">
+              <table className="w-full min-w-[540px] border-collapse text-left text-sm text-slate-300">
+                <thead className="border-b border-slate-800 text-xs uppercase text-slate-400">
+                  <tr>
+                    <th className="py-2.5 pr-4 whitespace-nowrap">Name</th>
+                    <th className="px-3 py-2.5 whitespace-nowrap">Email</th>
+                    <th className="py-2.5 pl-3 whitespace-nowrap">Role</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800">
+                  {users.length === 0 ? (
+                    <tr>
+                      <td colSpan={3} className="py-6 text-center text-slate-500">
+                        No users found.
+                      </td>
+                    </tr>
+                  ) : (
+                    users.map((u) => {
+                      const fullName =
+                        u.name ||
+                        `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim() ||
+                        'User';
+
+                      return (
+                        <tr key={u._id || u.id} className="hover:bg-slate-800/40">
+                          <td className="py-3 pr-4 font-medium text-white break-words">
+                            {fullName}
+                          </td>
+                          <td className="px-3 py-3 text-slate-300 break-all sm:break-normal">
+                            {u.email}
+                          </td>
+                          <td className="py-3 pl-3">
+                            <select
+                              value={u.role || 'student'}
+                              disabled={roleMutation.isPending}
+                              onChange={(e) =>
+                                roleMutation.mutate({
+                                  userId: u._id || u.id,
+                                  role: e.target.value,
+                                })
+                              }
+                              className="w-36 min-w-[132px] shrink-0 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                            >
+                              {ROLES.map((r) => (
+                                <option key={r} value={r}>
+                                  {r}
+                                </option>
+                              ))}
+                            </select>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
       </div>
     </DashboardLayout>
   );
