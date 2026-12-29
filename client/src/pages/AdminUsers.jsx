@@ -3,11 +3,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import DashboardLayout from '../layouts/DashboardLayout';
 import api from '../services/api';
 
-const ROLES = ['student', 'instructor', 'admin', 'super_admin'];
+const ROLES = ['student', 'instructor', 'admin'];
 
 export default function AdminUsers() {
   const queryClient = useQueryClient();
-  const [feedback, setFeedback] = useState('');
+  const [feedback, setFeedback] = useState({ type: '', message: '' });
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ['admin-users'],
@@ -18,12 +18,15 @@ export default function AdminUsers() {
     mutationFn: async ({ userId, role }) =>
       (await api.patch(`/users/${userId}/role`, { role })).data,
     onSuccess: () => {
-      setFeedback('Role updated');
+      setFeedback({ type: 'success', message: 'Role updated' });
       queryClient.invalidateQueries({ queryKey: ['admin-users'] });
-      setTimeout(() => setFeedback(''), 2500);
+      setTimeout(() => setFeedback({ type: '', message: '' }), 2500);
     },
     onError: (err) => {
-      setFeedback(err?.response?.data?.message || 'Failed to update role');
+      setFeedback({
+        type: 'error',
+        message: err?.response?.data?.message || 'Failed to update role',
+      });
     },
   });
 
@@ -32,9 +35,15 @@ export default function AdminUsers() {
   return (
     <DashboardLayout title="Users Management">
       <div className="min-w-0 space-y-4">
-        {feedback && (
-          <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
-            {feedback}
+        {feedback.message && (
+          <div
+            className={`rounded-xl border px-4 py-3 text-sm ${
+              feedback.type === 'error'
+                ? 'border-rose-500/30 bg-rose-500/10 text-rose-300'
+                : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+            }`}
+          >
+            {feedback.message}
           </div>
         )}
 
@@ -68,6 +77,7 @@ export default function AdminUsers() {
                         u.name ||
                         `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim() ||
                         'User';
+                      const currentRole = ROLES.includes(u.role) ? u.role : 'student';
 
                       return (
                         <tr key={u._id || u.id} className="hover:bg-slate-800/40">
@@ -79,7 +89,7 @@ export default function AdminUsers() {
                           </td>
                           <td className="py-3 pl-3">
                             <select
-                              value={u.role || 'student'}
+                              value={currentRole}
                               disabled={roleMutation.isPending}
                               onChange={(e) =>
                                 roleMutation.mutate({

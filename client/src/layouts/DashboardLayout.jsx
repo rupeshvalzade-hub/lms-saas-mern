@@ -3,13 +3,6 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 const navByRole = {
-  super_admin: [
-    { label: 'Dashboard', to: '/admin/dashboard' },
-    { label: 'Courses', to: '/courses' },
-    { label: 'Users', to: '/admin/users' },
-    { label: 'Analytics', to: '/admin/analytics' },
-    { label: 'Audit Logs', to: '/admin/audit-logs' },
-  ],
   admin: [
     { label: 'Dashboard', to: '/admin/dashboard' },
     { label: 'Courses', to: '/courses' },
@@ -29,7 +22,6 @@ const navByRole = {
 };
 
 const workspaceLabelByRole = {
-  super_admin: 'Admin Workspace',
   admin: 'Admin Workspace',
   instructor: 'Instructor Workspace',
   student: 'Student Workspace',
@@ -51,7 +43,6 @@ export default function DashboardLayout({ children, title }) {
 
   return (
     <div className="min-h-dvh w-full overflow-x-hidden bg-slate-950 text-slate-100 md:flex">
-      {/* Mobile Backdrop */}
       {sidebarOpen && (
         <button
           type="button"
@@ -61,7 +52,6 @@ export default function DashboardLayout({ children, title }) {
         />
       )}
 
-      {/* Sidebar */}
       <aside
         className={`fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col justify-between border-r border-slate-800 bg-slate-950 p-4 transition-transform duration-200 md:static md:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
@@ -118,9 +108,7 @@ export default function DashboardLayout({ children, title }) {
         </div>
       </aside>
 
-      {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Mobile Top Bar */}
         <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-800 bg-slate-950/95 px-4 py-3 backdrop-blur md:hidden">
           <button
             type="button"

@@ -30,7 +30,7 @@ export default function App() {
             <Route
               path="/admin/dashboard"
               element={
-                <ProtectedRoute allowedRoles={['super_admin', 'admin']}>
+                <ProtectedRoute allowedRoles={['admin']}>
                   <AdminDashboard />
                 </ProtectedRoute>
               }
@@ -38,7 +38,7 @@ export default function App() {
             <Route
               path="/admin/users"
               element={
-                <ProtectedRoute allowedRoles={['super_admin', 'admin']}>
+                <ProtectedRoute allowedRoles={['admin']}>
                   <AdminUsers />
                 </ProtectedRoute>
               }
@@ -46,7 +46,7 @@ export default function App() {
             <Route
               path="/admin/analytics"
               element={
-                <ProtectedRoute allowedRoles={['super_admin', 'admin']}>
+                <ProtectedRoute allowedRoles={['admin']}>
                   <AdminAnalytics />
                 </ProtectedRoute>
               }
@@ -54,7 +54,7 @@ export default function App() {
             <Route
               path="/admin/audit-logs"
               element={
-                <ProtectedRoute allowedRoles={['super_admin', 'admin']}>
+                <ProtectedRoute allowedRoles={['admin']}>
                   <AdminAuditLogs />
                 </ProtectedRoute>
               }
@@ -89,9 +89,7 @@ export default function App() {
             <Route
               path="/courses"
               element={
-                <ProtectedRoute
-                  allowedRoles={['super_admin', 'admin', 'instructor', 'student']}
-                >
+                <ProtectedRoute allowedRoles={['admin', 'instructor', 'student']}>
                   <Courses />
                 </ProtectedRoute>
               }
@@ -99,9 +97,7 @@ export default function App() {
             <Route
               path="/courses/:id"
               element={
-                <ProtectedRoute
-                  allowedRoles={['super_admin', 'admin', 'instructor', 'student']}
-                >
+                <ProtectedRoute allowedRoles={['admin', 'instructor', 'student']}>
                   <CourseDetail />
                 </ProtectedRoute>
               }
