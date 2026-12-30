@@ -26,7 +26,7 @@ export default function Login() {
     setSubmitting(true);
 
     try {
-      const loggedInUser = await login(form);
+      const loggedInUser = await login(form.email, form.password);
       const role = loggedInUser?.role;
 
       if (role === 'admin') {
