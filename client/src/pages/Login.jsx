@@ -56,14 +56,14 @@ export default function Login() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4" autoComplete="off">
           <input
             type="email"
             name="email"
             placeholder="Email address"
             value={form.email}
             onChange={handleChange}
-            autoComplete="email"
+            autoComplete="username"
             required
             className="w-full rounded-xl border border-slate-700 bg-slate-800/80 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:border-indigo-500 focus:outline-none"
           />
@@ -75,7 +75,7 @@ export default function Login() {
               placeholder="Password"
               value={form.password}
               onChange={handleChange}
-              autoComplete="current-password"
+              autoComplete="new-password"
               required
               className="w-full rounded-xl border border-slate-700 bg-slate-800/80 py-2.5 pr-11 pl-3.5 text-sm text-white placeholder-slate-400 focus:border-indigo-500 focus:outline-none"
             />
