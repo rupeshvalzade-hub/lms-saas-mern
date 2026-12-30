@@ -157,7 +157,7 @@ export default function CourseDetail() {
           ) : (
             user?.role === 'student' && (
               <p className="mt-4 text-sm text-amber-300">
-                Progress track karne ke liye pehle Courses page se Enroll karo.
+                Enroll in this course to track your progress and unlock certificates.
               </p>
             )
           )}
