@@ -1,121 +1,151 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import api from '../services/api';
+import { Eye, EyeOff } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 
 export default function Register() {
+  const navigate = useNavigate();
+  const { register } = useAuth();
+
   const [form, setForm] = useState({
     firstName: '',
     lastName: '',
     email: '',
     password: '',
     role: 'student',
-    tenantId: 'tenant-1',
+    tenantSlug: 'tenant-1',
   });
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
-  const navigate = useNavigate();
+  const [submitting, setSubmitting] = useState(false);
 
-  const onChange = (e) => {
-    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setForm((prev) => ({ ...prev, [name]: value }));
   };
 
-  const onSubmit = async (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    setLoading(true);
+    setSubmitting(true);
+
     try {
-      await api.post('/auth/register', form);
-      navigate('/login');
+      await register(form);
+      navigate('/login', { replace: true });
     } catch (err) {
-      setError(
-        err.response?.data?.error?.message ||
-          err.response?.data?.message ||
-          'Registration failed'
-      );
+      setError(err?.response?.data?.message || 'Registration failed. Please try again.');
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-950 px-4">
-      <form
-        onSubmit={onSubmit}
-        className="w-full max-w-md space-y-4 rounded-2xl border border-slate-800 bg-slate-900 p-8"
-      >
-        <h2 className="text-2xl font-bold text-white">Create LMS Account</h2>
+    <div className="flex min-h-dvh items-center justify-center bg-slate-950 px-4 py-8 text-slate-100">
+      <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900/95 p-6 shadow-xl sm:p-8">
+        <h1 className="mb-6 text-2xl font-bold tracking-tight text-white">
+          Create LMS Account
+        </h1>
+
         {error && (
-          <p className="rounded bg-rose-500/10 p-3 text-sm text-rose-400">{error}</p>
+          <div className="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
+            {error}
+          </div>
         )}
-        <div className="grid grid-cols-2 gap-3">
+
+        <form onSubmit={handleSubmit} className="space-y-4" autoComplete="off">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <input
+              type="text"
+              name="firstName"
+              placeholder="First name"
+              value={form.firstName}
+              onChange={handleChange}
+              autoComplete="given-name"
+              required
+              className="w-full rounded-xl border border-slate-700 bg-slate-800/80 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:border-indigo-500 focus:outline-none"
+            />
+            <input
+              type="text"
+              name="lastName"
+              placeholder="Last name"
+              value={form.lastName}
+              onChange={handleChange}
+              autoComplete="family-name"
+              required
+              className="w-full rounded-xl border border-slate-700 bg-slate-800/80 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:border-indigo-500 focus:outline-none"
+            />
+          </div>
+
           <input
-            name="firstName"
+            type="email"
+            name="email"
+            placeholder="Email address"
+            value={form.email}
+            onChange={handleChange}
+            autoComplete="email"
             required
-            placeholder="First name"
-            value={form.firstName}
-            onChange={onChange}
-            className="w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-white"
+            className="w-full rounded-xl border border-slate-700 bg-slate-800/80 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:border-indigo-500 focus:outline-none"
           />
-          <input
-            name="lastName"
-            required
-            placeholder="Last name"
-            value={form.lastName}
-            onChange={onChange}
-            className="w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-white"
-          />
-        </div>
-        <input
-          name="email"
-          type="email"
-          required
-          placeholder="Email"
-          value={form.email}
-          onChange={onChange}
-          className="w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-white"
-        />
-        <input
-          name="password"
-          type="password"
-          required
-          placeholder="Password"
-          value={form.password}
-          onChange={onChange}
-          className="w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-white"
-        />
-        <div className="grid grid-cols-2 gap-3">
-          <select
-            name="role"
-            value={form.role}
-            onChange={onChange}
-            className="w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-white"
+
+          <div className="relative">
+            <input
+              type={showPassword ? 'text' : 'password'}
+              name="password"
+              placeholder="Password"
+              value={form.password}
+              onChange={handleChange}
+              autoComplete="new-password"
+              required
+              className="w-full rounded-xl border border-slate-700 bg-slate-800/80 py-2.5 pr-11 pl-3.5 text-sm text-white placeholder-slate-400 focus:border-indigo-500 focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              aria-pressed={showPassword}
+              className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-white focus:outline-none"
+            >
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <select
+              name="role"
+              value={form.role}
+              onChange={handleChange}
+              className="w-full rounded-xl border border-slate-700 bg-slate-800/80 px-3.5 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none"
+            >
+              <option value="student">Student</option>
+              <option value="instructor">Instructor</option>
+            </select>
+
+            <input
+              type="text"
+              name="tenantSlug"
+              placeholder="tenant-1"
+              value={form.tenantSlug}
+              onChange={handleChange}
+              className="w-full rounded-xl border border-slate-700 bg-slate-800/80 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:border-indigo-500 focus:outline-none"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-60"
           >
-            <option value="student">Student</option>
-            <option value="instructor">Instructor</option>
-            <option value="admin">Admin</option>
-          </select>
-          <input
-            name="tenantId"
-            required
-            placeholder="Tenant ID"
-            value={form.tenantId}
-            onChange={onChange}
-            className="w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-white"
-          />
-        </div>
-        <button
-          disabled={loading}
-          className="w-full rounded-lg bg-indigo-600 py-2.5 font-medium text-white hover:bg-indigo-500 disabled:opacity-50"
-        >
-          {loading ? 'Creating account...' : 'Register'}
-        </button>
-        <p className="text-center text-sm text-slate-400">
+            {submitting ? 'Creating account...' : 'Register'}
+          </button>
+        </form>
+
+        <p className="mt-5 text-center text-sm text-slate-400">
           Already have an account?{' '}
-          <Link to="/login" className="text-indigo-400 hover:underline">
+          <Link to="/login" className="font-medium text-indigo-400 hover:text-indigo-300">
             Sign In
           </Link>
         </p>
-      </form>
+      </div>
     </div>
   );
 }
