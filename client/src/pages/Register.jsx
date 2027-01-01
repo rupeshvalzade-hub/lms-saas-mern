@@ -61,13 +61,18 @@ export default function Register() {
           </p>
         )}
 
-        <form onSubmit={handleSubmit} className="mt-5 space-y-3">
+        <form
+          onSubmit={handleSubmit}
+          autoComplete="off"
+          className="mt-5 space-y-3"
+        >
           <div className="grid grid-cols-2 gap-3">
             <input
               id="register-first-name"
               name="firstName"
               type="text"
               required
+              autoComplete="off"
               placeholder="First name"
               value={firstName}
               onChange={(e) => setFirstName(e.target.value)}
@@ -78,6 +83,7 @@ export default function Register() {
               name="lastName"
               type="text"
               required
+              autoComplete="off"
               placeholder="Last name"
               value={lastName}
               onChange={(e) => setLastName(e.target.value)}
@@ -90,6 +96,7 @@ export default function Register() {
             name="email"
             type="email"
             required
+            autoComplete="off"
             placeholder="Email address"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -103,6 +110,7 @@ export default function Register() {
               type={showPassword ? 'text' : 'password'}
               required
               minLength={6}
+              autoComplete="new-password"
               placeholder="Password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -122,6 +130,7 @@ export default function Register() {
               id="register-role"
               name="role"
               required
+              autoComplete="off"
               value={role}
               onChange={(e) => setRole(e.target.value)}
               className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
@@ -138,6 +147,7 @@ export default function Register() {
               name="tenantId"
               type="text"
               required
+              autoComplete="off"
               placeholder="tenant-1"
               value={tenantId}
               onChange={(e) => setTenantId(e.target.value)}
