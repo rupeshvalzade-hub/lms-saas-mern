@@ -11,6 +11,7 @@ export default function Courses() {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [status, setStatus] = useState('PUBLISHED');
+  const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
@@ -41,10 +42,35 @@ export default function Courses() {
     e.preventDefault();
     setError('');
     setMessage('');
+
+    const cleanTitle = title.trim();
+    const cleanDescription = description.trim();
+
+    if (cleanTitle.length < 3 || cleanTitle.length > 100) {
+      setError('Course title must be between 3 and 100 characters.');
+      return;
+    }
+
+    if (!/[a-zA-Z]/.test(cleanTitle)) {
+      setError('Course title must contain letters, not numbers alone.');
+      return;
+    }
+
+    if (cleanDescription.length < 10 || cleanDescription.length > 500) {
+      setError('Description must be between 10 and 500 characters.');
+      return;
+    }
+
+    if (!/[a-zA-Z]/.test(cleanDescription)) {
+      setError('Description must contain letters, not numbers alone.');
+      return;
+    }
+
+    setSubmitting(true);
     try {
       await api.post('/courses', {
-        title,
-        description,
+        title: cleanTitle,
+        description: cleanDescription,
         status,
         lessons: [
           { id: 'l1', title: 'Introduction & Setup' },
@@ -57,6 +83,8 @@ export default function Courses() {
       loadCourses();
     } catch (err) {
       setError(err.response?.data?.error?.message || 'Could not create course');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -93,6 +121,8 @@ export default function Courses() {
           >
             <input
               required
+              minLength={3}
+              maxLength={100}
               placeholder="Course title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -100,6 +130,8 @@ export default function Courses() {
             />
             <input
               required
+              minLength={10}
+              maxLength={500}
               placeholder="Short description"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -113,8 +145,11 @@ export default function Courses() {
               <option value="PUBLISHED">PUBLISHED</option>
               <option value="DRAFT">DRAFT</option>
             </select>
-            <button className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500">
-              + Create Course
+            <button
+              disabled={submitting}
+              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-60"
+            >
+              {submitting ? 'Creating...' : '+ Create Course'}
             </button>
           </form>
         )}
