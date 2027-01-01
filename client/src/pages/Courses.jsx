@@ -12,6 +12,7 @@ export default function Courses() {
   const [description, setDescription] = useState('');
   const [status, setStatus] = useState('PUBLISHED');
   const [submitting, setSubmitting] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
@@ -100,6 +101,22 @@ export default function Courses() {
     }
   };
 
+  const handleDelete = async (courseId) => {
+    if (!window.confirm('Are you sure you want to delete this course?')) return;
+    setError('');
+    setMessage('');
+    setDeletingId(courseId);
+    try {
+      await api.delete(`/courses/${courseId}`);
+      setCourses((prev) => prev.filter((c) => c._id !== courseId));
+      setMessage('Course deleted successfully');
+    } catch (err) {
+      setError(err.response?.data?.error?.message || 'Could not delete course');
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
   return (
     <DashboardLayout title={user?.role === 'student' ? 'My Courses' : 'Courses'}>
       <div className="space-y-6">
@@ -157,6 +174,11 @@ export default function Courses() {
         <div className="grid gap-4 md:grid-cols-3">
           {courses.map((course) => {
             const isEnrolled = enrolledIds.has(course._id);
+            const canDeleteCourse =
+              ['admin', 'super_admin'].includes(user?.role) ||
+              (user?.role === 'instructor' &&
+                String(course.instructorId) === String(user?._id || user?.id || user?.sub));
+
             return (
               <div
                 key={course._id}
@@ -172,13 +194,14 @@ export default function Courses() {
                   <p className="mt-1 text-sm text-slate-400">{course.description}</p>
                 </div>
 
-                <div className="mt-5 flex items-center gap-2">
+                <div className="mt-5 flex flex-wrap items-center gap-2">
                   <Link
                     to={`/courses/${course._id}`}
                     className="rounded-lg border border-slate-700 px-3 py-1.5 text-sm text-slate-200 hover:bg-slate-800"
                   >
                     Open
                   </Link>
+
                   {user?.role === 'student' && (
                     <button
                       onClick={() => handleEnroll(course._id)}
@@ -190,6 +213,16 @@ export default function Courses() {
                       }`}
                     >
                       {isEnrolled ? 'Enrolled' : 'Enroll'}
+                    </button>
+                  )}
+
+                  {canDeleteCourse && (
+                    <button
+                      onClick={() => handleDelete(course._id)}
+                      disabled={deletingId === course._id}
+                      className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-sm text-rose-300 hover:bg-rose-500/20 disabled:opacity-60"
+                    >
+                      {deletingId === course._id ? 'Deleting...' : 'Delete'}
                     </button>
                   )}
                 </div>

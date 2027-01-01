@@ -38,4 +38,31 @@ router.post(
   }
 );
 
+router.delete(
+  '/:id',
+  authorizeRoles('admin', 'super_admin', 'instructor'),
+  async (req, res, next) => {
+    try {
+      const query = { _id: req.params.id, tenantId: req.tenantId };
+
+      // Instructors only delete their own courses; admins/super_admins can delete any in tenant
+      if (req.user.role === 'instructor') {
+        query.instructorId = req.user.sub;
+      }
+
+      const deleted = await Course.findOneAndDelete(query);
+      if (!deleted) {
+        return res.status(404).json({
+          success: false,
+          error: { message: 'Course not found or not authorized to delete' },
+        });
+      }
+
+      res.json({ success: true, message: 'Course deleted successfully' });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
 module.exports = router;
