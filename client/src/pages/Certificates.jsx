@@ -89,7 +89,7 @@ export default function Certificates() {
               Ready to Claim
             </h3>
             <p className="mt-1 text-sm text-slate-400">
-              Aapne in courses ka 100% progress complete kar liya hai:
+              You have completed 100% progress in these courses:
             </p>
             <div className="mt-4 grid gap-3 md:grid-cols-2">
               {eligibleEnrollments.map((enr) => (
@@ -124,7 +124,7 @@ export default function Certificates() {
             <Award className="mx-auto h-10 w-10 text-slate-500" />
             <p className="mt-3 text-slate-300">No certificates issued yet.</p>
             <p className="mt-1 text-sm text-slate-500">
-              Kisi course ke saare lessons complete karke yahan certificate generate karo.
+              Complete all lessons of a course to generate a certificate here.
             </p>
           </div>
         ) : (
