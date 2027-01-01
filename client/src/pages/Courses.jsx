@@ -218,6 +218,8 @@ export default function Courses() {
             className="grid gap-3 rounded-2xl border border-slate-800 bg-slate-900 p-5 md:grid-cols-4"
           >
             <input
+              id="course-title"
+              name="title"
               required
               minLength={3}
               maxLength={100}
@@ -227,6 +229,8 @@ export default function Courses() {
               className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white"
             />
             <input
+              id="course-description"
+              name="description"
               required
               minLength={10}
               maxLength={500}
@@ -236,6 +240,8 @@ export default function Courses() {
               className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white"
             />
             <select
+              id="course-status"
+              name="status"
               value={status}
               onChange={(e) => setStatus(e.target.value)}
               className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white"
@@ -335,6 +341,8 @@ export default function Courses() {
             >
               <h3 className="text-lg font-semibold text-white">Edit Course</h3>
               <input
+                id="edit-course-title"
+                name="editTitle"
                 required
                 minLength={3}
                 maxLength={100}
@@ -344,6 +352,8 @@ export default function Courses() {
                 className="w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white"
               />
               <textarea
+                id="edit-course-description"
+                name="editDescription"
                 required
                 minLength={10}
                 maxLength={500}
@@ -354,6 +364,8 @@ export default function Courses() {
                 className="w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white"
               />
               <select
+                id="edit-course-status"
+                name="editStatus"
                 value={editStatus}
                 onChange={(e) => setEditStatus(e.target.value)}
                 className="w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white"
