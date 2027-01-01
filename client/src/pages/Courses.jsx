@@ -16,7 +16,7 @@ export default function Courses() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  const canCreate = ['admin', 'super_admin', 'instructor'].includes(user?.role);
+  const canManageCourses = ['admin', 'super_admin', 'instructor'].includes(user?.role);
 
   const loadCourses = async () => {
     try {
@@ -131,7 +131,7 @@ export default function Courses() {
           </p>
         )}
 
-        {canCreate && (
+        {canManageCourses && (
           <form
             onSubmit={handleCreate}
             className="grid gap-3 rounded-2xl border border-slate-800 bg-slate-900 p-5 md:grid-cols-4"
@@ -174,10 +174,6 @@ export default function Courses() {
         <div className="grid gap-4 md:grid-cols-3">
           {courses.map((course) => {
             const isEnrolled = enrolledIds.has(course._id);
-            const canDeleteCourse =
-              ['admin', 'super_admin'].includes(user?.role) ||
-              (user?.role === 'instructor' &&
-                String(course.instructorId) === String(user?._id || user?.id || user?.sub));
 
             return (
               <div
@@ -216,7 +212,7 @@ export default function Courses() {
                     </button>
                   )}
 
-                  {canDeleteCourse && (
+                  {canManageCourses && (
                     <button
                       onClick={() => handleDelete(course._id)}
                       disabled={deletingId === course._id}
