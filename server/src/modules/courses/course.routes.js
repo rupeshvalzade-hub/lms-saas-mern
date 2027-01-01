@@ -38,6 +38,68 @@ router.post(
   }
 );
 
+router.patch(
+  '/:id',
+  authorizeRoles('admin', 'super_admin', 'instructor'),
+  async (req, res, next) => {
+    try {
+      const updates = {};
+
+      if (typeof req.body.title === 'string') {
+        const cleanTitle = req.body.title.trim();
+        if (
+          cleanTitle.length < 3 ||
+          cleanTitle.length > 100 ||
+          !/[a-zA-Z]/.test(cleanTitle)
+        ) {
+          return res.status(400).json({
+            success: false,
+            error: { message: 'Invalid course title' },
+          });
+        }
+        updates.title = cleanTitle;
+        updates.slug = cleanTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      }
+
+      if (typeof req.body.description === 'string') {
+        const cleanDesc = req.body.description.trim();
+        if (
+          cleanDesc.length < 10 ||
+          cleanDesc.length > 500 ||
+          !/[a-zA-Z]/.test(cleanDesc)
+        ) {
+          return res.status(400).json({
+            success: false,
+            error: { message: 'Invalid course description' },
+          });
+        }
+        updates.description = cleanDesc;
+      }
+
+      if (['DRAFT', 'PUBLISHED'].includes(req.body.status)) {
+        updates.status = req.body.status;
+      }
+
+      const updated = await Course.findOneAndUpdate(
+        { _id: req.params.id, tenantId: req.tenantId },
+        { $set: updates },
+        { new: true }
+      );
+
+      if (!updated) {
+        return res.status(404).json({
+          success: false,
+          error: { message: 'Course not found' },
+        });
+      }
+
+      res.json({ success: true, data: updated });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
 router.delete(
   '/:id',
   authorizeRoles('admin', 'super_admin', 'instructor'),

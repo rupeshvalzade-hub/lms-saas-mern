@@ -13,6 +13,12 @@ export default function Courses() {
   const [status, setStatus] = useState('PUBLISHED');
   const [submitting, setSubmitting] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
+  const [togglingId, setTogglingId] = useState(null);
+  const [editingCourse, setEditingCourse] = useState(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editDescription, setEditDescription] = useState('');
+  const [editStatus, setEditStatus] = useState('DRAFT');
+  const [savingEdit, setSavingEdit] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
@@ -39,39 +45,41 @@ export default function Courses() {
     if (user) loadCourses();
   }, [user]);
 
+  const validateCourseFields = (rawTitle, rawDescription) => {
+    const cleanTitle = rawTitle.trim();
+    const cleanDescription = rawDescription.trim();
+
+    if (cleanTitle.length < 3 || cleanTitle.length > 100) {
+      return 'Course title must be between 3 and 100 characters.';
+    }
+    if (!/[a-zA-Z]/.test(cleanTitle)) {
+      return 'Course title must contain letters, not numbers alone.';
+    }
+    if (cleanDescription.length < 10 || cleanDescription.length > 500) {
+      return 'Description must be between 10 and 500 characters.';
+    }
+    if (!/[a-zA-Z]/.test(cleanDescription)) {
+      return 'Description must contain letters, not numbers alone.';
+    }
+    return null;
+  };
+
   const handleCreate = async (e) => {
     e.preventDefault();
     setError('');
     setMessage('');
 
-    const cleanTitle = title.trim();
-    const cleanDescription = description.trim();
-
-    if (cleanTitle.length < 3 || cleanTitle.length > 100) {
-      setError('Course title must be between 3 and 100 characters.');
-      return;
-    }
-
-    if (!/[a-zA-Z]/.test(cleanTitle)) {
-      setError('Course title must contain letters, not numbers alone.');
-      return;
-    }
-
-    if (cleanDescription.length < 10 || cleanDescription.length > 500) {
-      setError('Description must be between 10 and 500 characters.');
-      return;
-    }
-
-    if (!/[a-zA-Z]/.test(cleanDescription)) {
-      setError('Description must contain letters, not numbers alone.');
+    const validationError = validateCourseFields(title, description);
+    if (validationError) {
+      setError(validationError);
       return;
     }
 
     setSubmitting(true);
     try {
       await api.post('/courses', {
-        title: cleanTitle,
-        description: cleanDescription,
+        title: title.trim(),
+        description: description.trim(),
         status,
         lessons: [
           { id: 'l1', title: 'Introduction & Setup' },
@@ -101,6 +109,77 @@ export default function Courses() {
     }
   };
 
+  const handleTogglePublish = async (course) => {
+    setError('');
+    setMessage('');
+    const nextStatus = course.status === 'PUBLISHED' ? 'DRAFT' : 'PUBLISHED';
+    setTogglingId(course._id);
+    try {
+      const res = await api.patch(`/courses/${course._id}`, { status: nextStatus });
+      const updated = res.data?.data;
+      setCourses((prev) =>
+        prev.map((c) => (c._id === course._id ? updated || { ...c, status: nextStatus } : c))
+      );
+      setMessage(`Course marked as ${nextStatus}`);
+    } catch (err) {
+      const statusCode = err.response?.status;
+      const msg = err.response?.data?.error?.message || 'Could not update status';
+      setError(statusCode ? `Update failed (${statusCode}): ${msg}` : msg);
+    } finally {
+      setTogglingId(null);
+    }
+  };
+
+  const openEditModal = (course) => {
+    setEditingCourse(course);
+    setEditTitle(course.title);
+    setEditDescription(course.description);
+    setEditStatus(course.status);
+  };
+
+  const handleSaveEdit = async (e) => {
+    e.preventDefault();
+    if (!editingCourse) return;
+    setError('');
+    setMessage('');
+
+    const validationError = validateCourseFields(editTitle, editDescription);
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+
+    setSavingEdit(true);
+    try {
+      const res = await api.patch(`/courses/${editingCourse._id}`, {
+        title: editTitle.trim(),
+        description: editDescription.trim(),
+        status: editStatus,
+      });
+      const updated = res.data?.data;
+      setCourses((prev) =>
+        prev.map((c) =>
+          c._id === editingCourse._id
+            ? updated || {
+                ...c,
+                title: editTitle.trim(),
+                description: editDescription.trim(),
+                status: editStatus,
+              }
+            : c
+        )
+      );
+      setEditingCourse(null);
+      setMessage('Course updated');
+    } catch (err) {
+      const statusCode = err.response?.status;
+      const msg = err.response?.data?.error?.message || 'Could not update course';
+      setError(statusCode ? `Update failed (${statusCode}): ${msg}` : msg);
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
   const handleDelete = async (courseId) => {
     if (!window.confirm('Are you sure you want to delete this course?')) return;
     setError('');
@@ -111,7 +190,9 @@ export default function Courses() {
       setCourses((prev) => prev.filter((c) => c._id !== courseId));
       setMessage('Course deleted successfully');
     } catch (err) {
-      setError(err.response?.data?.error?.message || 'Could not delete course');
+      const statusCode = err.response?.status;
+      const msg = err.response?.data?.error?.message || 'Could not delete course';
+      setError(statusCode ? `Delete failed (${statusCode}): ${msg}` : msg);
     } finally {
       setDeletingId(null);
     }
@@ -213,19 +294,91 @@ export default function Courses() {
                   )}
 
                   {canManageCourses && (
-                    <button
-                      onClick={() => handleDelete(course._id)}
-                      disabled={deletingId === course._id}
-                      className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-sm text-rose-300 hover:bg-rose-500/20 disabled:opacity-60"
-                    >
-                      {deletingId === course._id ? 'Deleting...' : 'Delete'}
-                    </button>
+                    <>
+                      <button
+                        onClick={() => openEditModal(course)}
+                        className="rounded-lg border border-slate-700 px-3 py-1.5 text-sm text-slate-200 hover:bg-slate-800"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        onClick={() => handleTogglePublish(course)}
+                        disabled={togglingId === course._id}
+                        className="rounded-lg border border-indigo-500/40 bg-indigo-500/10 px-3 py-1.5 text-sm text-indigo-300 hover:bg-indigo-500/20 disabled:opacity-60"
+                      >
+                        {togglingId === course._id
+                          ? 'Updating...'
+                          : course.status === 'PUBLISHED'
+                          ? 'Unpublish'
+                          : 'Publish'}
+                      </button>
+                      <button
+                        onClick={() => handleDelete(course._id)}
+                        disabled={deletingId === course._id}
+                        className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-sm text-rose-300 hover:bg-rose-500/20 disabled:opacity-60"
+                      >
+                        {deletingId === course._id ? 'Deleting...' : 'Delete'}
+                      </button>
+                    </>
                   )}
                 </div>
               </div>
             );
           })}
         </div>
+
+        {editingCourse && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+            <form
+              onSubmit={handleSaveEdit}
+              className="w-full max-w-md space-y-3 rounded-2xl border border-slate-800 bg-slate-900 p-5"
+            >
+              <h3 className="text-lg font-semibold text-white">Edit Course</h3>
+              <input
+                required
+                minLength={3}
+                maxLength={100}
+                value={editTitle}
+                onChange={(e) => setEditTitle(e.target.value)}
+                placeholder="Course title"
+                className="w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white"
+              />
+              <textarea
+                required
+                minLength={10}
+                maxLength={500}
+                rows={3}
+                value={editDescription}
+                onChange={(e) => setEditDescription(e.target.value)}
+                placeholder="Short description"
+                className="w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white"
+              />
+              <select
+                value={editStatus}
+                onChange={(e) => setEditStatus(e.target.value)}
+                className="w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white"
+              >
+                <option value="PUBLISHED">PUBLISHED</option>
+                <option value="DRAFT">DRAFT</option>
+              </select>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingCourse(null)}
+                  className="rounded-lg border border-slate-700 px-3 py-1.5 text-sm text-slate-300"
+                >
+                  Cancel
+                </button>
+                <button
+                  disabled={savingEdit}
+                  className="rounded-lg bg-indigo-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-60"
+                >
+                  {savingEdit ? 'Saving...' : 'Save'}
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
       </div>
     </DashboardLayout>
   );
